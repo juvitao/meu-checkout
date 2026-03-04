@@ -1,0 +1,15 @@
+# Embedded repos / external services
+hyperswitch/
+medusa/
+
+# Dependencies
+node_modules/
+
+# Env files
+.env
+.env.local
+.env.production
+
+# Next.js
+.next/
+out/

@@ -1,0 +1,10 @@
+{
+    "name": "meu-checkout",
+    "private": true,
+    "scripts": {
+        "dev": "cd lever-checkout-app && npm run dev",
+        "build": "cd lever-checkout-app && npm run build",
+        "start": "cd lever-checkout-app && npm run start",
+        "lint": "cd lever-checkout-app && npm run lint"
+    }
+}
