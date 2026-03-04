@@ -29,9 +29,10 @@ export default function CheckoutHeader() {
             {/* Top announcement bar */}
             <div className="w-full bg-[#111827] text-white text-[12px]">
                 <div className="max-w-[1100px] mx-auto px-4 h-9 flex items-center justify-between">
-                    <span className="font-medium">🔥 Últimas unidades! Frete grátis acima de R$&nbsp;199</span>
-                    <div className="flex items-center gap-1.5 text-gray-300">
-                        <span>Oferta expira em</span>
+                    <span className="font-medium truncate mr-3">🔥 Últimas unidades! Frete grátis acima de R$&nbsp;199</span>
+                    <div className="flex items-center gap-1.5 text-gray-300 flex-shrink-0">
+                        <span className="hidden sm:inline">Oferta expira em</span>
+                        <span className="sm:hidden">Expira em</span>
                         <CountdownTimer />
                     </div>
                 </div>
