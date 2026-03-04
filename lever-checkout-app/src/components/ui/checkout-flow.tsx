@@ -242,7 +242,40 @@ export default function CheckoutFlow() {
                 body: JSON.stringify({ customer_id: customerData.data.id }),
             });
 
-            // 4. Redirect to success page
+            // 4. Process payment via CartPanda gateway
+            const gatewayRes = await fetch("/api/gateways/cartpanda/process", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    session_id: sessionData.data.id,
+                    payment_method: paymentMethod,
+                    card_data: paymentMethod === "credit_card" ? {
+                        number: form.cardNumber,
+                        holder_name: form.cardName,
+                        exp_month: form.cardExp.split("/")[0],
+                        exp_year: form.cardExp.split("/")[1],
+                        cvv: form.cardCvv,
+                    } : undefined,
+                    customer: {
+                        name: form.name,
+                        email: form.email,
+                        cpf_cnpj: form.doc.replace(/\D/g, ""),
+                        phone: form.phone.replace(/\D/g, ""),
+                        address: {
+                            street: form.street,
+                            number: form.number,
+                            complement: form.complement,
+                            neighborhood: form.neighborhood,
+                            city: form.city,
+                            state: form.state,
+                            cep: form.cep.replace(/\D/g, ""),
+                        },
+                    },
+                }),
+            });
+            const gatewayData = await gatewayRes.json();
+
+            // 5. Redirect to success page
             window.location.href = `/checkout/${sessionData.data.id}/success`;
         } catch (err: any) {
             setSubmitResult({ ok: false, msg: err.message || "Erro ao processar pedido" });
