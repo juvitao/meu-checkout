@@ -12,6 +12,9 @@ type IntegrationData = {
     shopify_access_token: string;
     cartpanda_public_key: string;
     cartpanda_secret_key: string;
+    stripe_secret_key: string;
+    stripe_webhook_secret: string;
+    preferred_gateway: string;
 };
 
 export default function SettingsPage() {
@@ -33,13 +36,20 @@ export default function SettingsPage() {
     const [cartpandaPublicKey, setCartpandaPublicKey] = useState("");
     const [cartpandaSecretKey, setCartpandaSecretKey] = useState("");
 
+    // Stripe credentials
+    const [stripeSecretKey, setStripeSecretKey] = useState("");
+    const [stripeWebhookSecret, setStripeWebhookSecret] = useState("");
+    const [preferredGateway, setPreferredGateway] = useState("cartpanda");
+
     // Visibility toggles
     const [showShopifyToken, setShowShopifyToken] = useState(false);
     const [showCartpandaSecret, setShowCartpandaSecret] = useState(false);
+    const [showStripeKey, setShowStripeKey] = useState(false);
 
     // Connection status
     const [shopifyConnected, setShopifyConnected] = useState(false);
     const [cartpandaConnected, setCartpandaConnected] = useState(false);
+    const [stripeConnected, setStripeConnected] = useState(false);
 
     // Get access token helper
     const getToken = async (): Promise<string | null> => {
@@ -65,8 +75,12 @@ export default function SettingsPage() {
                     setShopifyToken(d.shopify_access_token || "");
                     setCartpandaPublicKey(d.cartpanda_public_key || "");
                     setCartpandaSecretKey(d.cartpanda_secret_key || "");
+                    setStripeSecretKey(d.stripe_secret_key || "");
+                    setStripeWebhookSecret(d.stripe_webhook_secret || "");
+                    setPreferredGateway(d.preferred_gateway || "cartpanda");
                     setShopifyConnected(!!(d.shopify_store_url && d.shopify_access_token));
                     setCartpandaConnected(!!(d.cartpanda_public_key && d.cartpanda_secret_key));
+                    setStripeConnected(!!d.stripe_secret_key);
                 }
             } catch {
                 /* first load, no data yet */
@@ -94,6 +108,9 @@ export default function SettingsPage() {
                     shopify_access_token: shopifyToken,
                     cartpanda_public_key: cartpandaPublicKey,
                     cartpanda_secret_key: cartpandaSecretKey,
+                    stripe_secret_key: stripeSecretKey,
+                    stripe_webhook_secret: stripeWebhookSecret,
+                    preferred_gateway: preferredGateway,
                 }),
             });
             const json = await res.json();
@@ -101,6 +118,7 @@ export default function SettingsPage() {
 
             setShopifyConnected(!!(shopifyUrl && shopifyToken));
             setCartpandaConnected(!!(cartpandaPublicKey && cartpandaSecretKey));
+            setStripeConnected(!!stripeSecretKey);
             setSaved(true);
             setTimeout(() => setSaved(false), 3000);
         } catch (err: any) {
@@ -217,6 +235,75 @@ export default function SettingsPage() {
                                     {showCartpandaSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                                 </button>
                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* ═══ STRIPE GATEWAY ═══ */}
+                <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+                    <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <CreditCard className="w-4 h-4 text-indigo-600" />
+                            <h2 className="text-[15px] font-bold text-gray-900">Stripe (Gateway Alternativo)</h2>
+                        </div>
+                        {stripeConnected && (
+                            <span className="flex items-center gap-1 text-[11px] font-semibold text-green-600 bg-green-50 px-2.5 py-1 rounded-full">
+                                <Link2 className="w-3 h-3" /> Conectado
+                            </span>
+                        )}
+                    </div>
+                    <div className="p-5 space-y-4">
+                        <p className="text-xs text-gray-500">
+                            Alternativa ao CartPanda Pay. Processa pagamentos via Stripe (Cartão, Pix via Stripe).
+                        </p>
+                        <div>
+                            <label className={labelClass}>Secret Key</label>
+                            <div className="relative">
+                                <input type={showStripeKey ? "text" : "password"}
+                                    value={stripeSecretKey} onChange={(e) => setStripeSecretKey(e.target.value)}
+                                    placeholder="sk_live_..."
+                                    className={`${inputClass} pr-10 font-mono`} />
+                                <button type="button" onClick={() => setShowStripeKey(!showStripeKey)}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer">
+                                    {showStripeKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label className={labelClass}>Webhook Secret</label>
+                            <input type="password" value={stripeWebhookSecret} onChange={(e) => setStripeWebhookSecret(e.target.value)}
+                                placeholder="whsec_..."
+                                className={`${inputClass} font-mono`} />
+                        </div>
+                    </div>
+                </div>
+
+                {/* ═══ GATEWAY PREFERIDO ═══ */}
+                <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+                    <div className="px-5 py-4 border-b border-gray-100">
+                        <h2 className="text-[15px] font-bold text-gray-900">Gateway Preferido</h2>
+                    </div>
+                    <div className="p-5">
+                        <p className="text-xs text-gray-500 mb-3">
+                            Escolha qual gateway processar os pagamentos quando o cliente finalizar a compra.
+                        </p>
+                        <div className="flex gap-3">
+                            {[
+                                { id: "cartpanda", label: "CartPanda Pay", color: "blue" },
+                                { id: "stripe", label: "Stripe", color: "indigo" },
+                            ].map((gw) => (
+                                <button key={gw.id}
+                                    onClick={() => setPreferredGateway(gw.id)}
+                                    className={`flex-1 p-4 rounded-xl border-2 text-center transition-all cursor-pointer ${preferredGateway === gw.id
+                                            ? "border-[#D9383A] bg-[#fef2f2]"
+                                            : "border-gray-200 hover:border-gray-300"
+                                        }`}>
+                                    <p className={`text-sm font-bold ${preferredGateway === gw.id ? "text-[#D9383A]" : "text-gray-700"}`}>{gw.label}</p>
+                                    <p className="text-[10px] text-gray-400 mt-1">
+                                        {gw.id === "cartpanda" ? "Recomendado para Brasil" : "Global"}
+                                    </p>
+                                </button>
+                            ))}
                         </div>
                     </div>
                 </div>

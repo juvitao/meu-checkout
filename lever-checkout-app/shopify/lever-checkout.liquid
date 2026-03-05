@@ -1,0 +1,122 @@
+<!-- ═══════════════════════════════════════════════════════════
+     Lever Checkout — Shopify Liquid Cart Interceptor
+     
+     INSTALAÇÃO:
+     1. No Shopify Admin, vá em: Online Store → Themes → Edit Code
+     2. Na pasta "Snippets", crie um novo snippet chamado "lever-checkout"
+     3. Cole todo este código nele
+     4. No arquivo "layout/theme.liquid", adicione antes do </body>:
+        {% render 'lever-checkout' %}
+     5. Salve tudo
+
+     CONFIGURAÇÃO:
+     Altere a variável LEVER_CHECKOUT_URL abaixo para o endereço
+     real do seu checkout Lever (ex: https://meu-checkout-nine.vercel.app)
+     ═══════════════════════════════════════════════════════════ -->
+
+<script>
+(function() {
+  'use strict';
+
+  // ═══ CONFIGURAÇÃO ═══
+  // Altere esta URL para o endereço do seu Lever Checkout
+  var LEVER_CHECKOUT_URL = 'https://meu-checkout-nine.vercel.app';
+  
+  // ═══ FIM DA CONFIGURAÇÃO ═══
+
+  // Intercepta o form de checkout do Shopify
+  function interceptCheckout() {
+    // Seleciona todos os botões de checkout possíveis
+    var checkoutButtons = document.querySelectorAll(
+      'form[action="/cart"] button[type="submit"][name="checkout"], ' +
+      'form[action="/cart"] input[type="submit"][name="checkout"], ' +
+      'a[href="/checkout"], ' +
+      'button[name="checkout"], ' +
+      'input[name="checkout"]'
+    );
+
+    checkoutButtons.forEach(function(btn) {
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        redirectToLever();
+      });
+    });
+
+    // Também intercepta submissão do formulário do carrinho
+    var cartForms = document.querySelectorAll('form[action="/cart"]');
+    cartForms.forEach(function(form) {
+      form.addEventListener('submit', function(e) {
+        // Verifica se o submit foi do botão de checkout
+        var submitter = e.submitter;
+        if (submitter && submitter.name === 'checkout') {
+          e.preventDefault();
+          redirectToLever();
+        }
+      });
+    });
+  }
+
+  // Busca os dados do carrinho via Shopify AJAX API e redireciona
+  function redirectToLever() {
+    // Mostra loading
+    var overlay = document.createElement('div');
+    overlay.id = 'lever-loading';
+    overlay.innerHTML = '<div style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:99999"><div style="background:white;padding:24px 40px;border-radius:12px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.3)"><div style="width:32px;height:32px;border:3px solid #e5e7eb;border-top-color:#D9383A;border-radius:50%;animation:lever-spin 0.6s linear infinite;margin:0 auto 12px"></div><p style="margin:0;font-size:14px;color:#374151;font-family:Inter,system-ui,sans-serif">Redirecionando para checkout seguro...</p></div></div><style>@keyframes lever-spin{to{transform:rotate(360deg)}}</style>';
+    document.body.appendChild(overlay);
+
+    // Busca carrinho via Shopify AJAX API
+    fetch('/cart.json')
+      .then(function(res) { return res.json(); })
+      .then(function(cart) {
+        var items = cart.items.map(function(item) {
+          return {
+            title: item.title,
+            price: item.price / 100, // Shopify retorna em centavos
+            quantity: item.quantity,
+            image_url: item.image,
+            variant_id: item.variant_id,
+            sku: item.sku || '',
+            product_id: item.product_id
+          };
+        });
+
+        var storeUrl = window.location.hostname;
+
+        // Envia para Lever
+        return fetch(LEVER_CHECKOUT_URL + '/api/shopify/cart-sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            store_url: storeUrl,
+            items: items
+          })
+        });
+      })
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        if (data.checkout_url) {
+          window.location.href = data.checkout_url;
+        } else {
+          throw new Error(data.error || 'Erro ao criar sessão');
+        }
+      })
+      .catch(function(err) {
+        console.error('[Lever Checkout]', err);
+        // Remove overlay
+        var el = document.getElementById('lever-loading');
+        if (el) el.remove();
+        // Fallback: permite checkout normal do Shopify
+        alert('Erro ao redirecionar para checkout. Tentando novamente...');
+        window.location.href = '/checkout';
+      });
+  }
+
+  // Inicializa quando o DOM estiver pronto
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', interceptCheckout);
+  } else {
+    interceptCheckout();
+  }
+})();
+</script>

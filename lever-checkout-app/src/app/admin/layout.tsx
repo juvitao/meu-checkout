@@ -5,7 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { getAuthClient, signOut } from "@/lib/auth";
 import {
     LayoutDashboard, ShoppingBag, Package, Settings,
-    LogOut, ChevronRight, Loader2, Menu, X,
+    LogOut, ChevronRight, Loader2, Menu, X, BookOpen,
 } from "lucide-react";
 
 const navItems = [
@@ -13,6 +13,7 @@ const navItems = [
     { href: "/admin/orders", label: "Pedidos", icon: ShoppingBag },
     { href: "/admin/products", label: "Produtos", icon: Package },
     { href: "/admin/settings", label: "Configurações", icon: Settings },
+    { href: "/admin/setup", label: "Guia de Setup", icon: BookOpen },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

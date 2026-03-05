@@ -59,6 +59,9 @@ export async function POST(req: NextRequest) {
         shopify_access_token: body.shopify_access_token ?? null,
         cartpanda_public_key: body.cartpanda_public_key ?? null,
         cartpanda_secret_key: body.cartpanda_secret_key ?? null,
+        stripe_secret_key: body.stripe_secret_key ?? null,
+        stripe_webhook_secret: body.stripe_webhook_secret ?? null,
+        preferred_gateway: body.preferred_gateway ?? "cartpanda",
     };
 
     const { data, error } = await supabase
